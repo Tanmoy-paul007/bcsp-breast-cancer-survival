@@ -9,13 +9,14 @@ Daffodil International University, Dhaka, Bangladesh
 
 ## What this repository contains
 
-| Folder / file | Content |
+| File | Content |
 |---|---|
-| `notebooks/` | The eight Jupyter notebooks (BCSP-NB01 to BCSP-NB08) that download the public data and produce every table and figure of the paper |
-| `preregistration/prereg.yaml` | The pre-registration: hypotheses H1–H5, models, tuning grids, seeds and metrics, fixed before any model was fitted |
-| `preregistration/SHA256SUMS.txt` | SHA-256 of `prereg.yaml` (`913eade9…f942`), as reported in the paper |
+| `BCSP-NB01-data-audit.ipynb` … `BCSP-NB08-explainability.ipynb` | The eight Jupyter notebooks that download the public data and produce every table and figure of the paper |
+| `prereg.yaml` | The pre-registration: hypotheses H1–H5, models, tuning grids, seeds and metrics, fixed before any model was fitted |
+| `SHA256SUMS.txt` | SHA-256 of `prereg.yaml` (`913eade9…f942`), as reported in the paper |
 | `requirements.txt` | Python package versions used on Kaggle |
-| `tools/check_notebooks.py` | Removes cell outputs and checks the notebooks for patient identifiers before upload |
+| `check_notebooks.py` | Removes cell outputs and checks the notebooks for patient identifiers before upload |
+| `CITATION.cff`, `LICENSE` | How to cite this code; MIT License |
 
 **No patient-level data, trained models or data files are stored here.** All data are public and are downloaded by the notebooks themselves.
 
@@ -44,16 +45,16 @@ Hallmark gene sets: MSigDB Hallmark (50 sets). Endpoint: overall survival.
 
 ## Notebooks
 
-| Notebook | Purpose |
+| Notebook file | Purpose |
 |---|---|
-| BCSP-NB01 · Data Audit | Downloads the four cohorts, harmonises clinical and survival data, patient flow |
-| BCSP-NB02 · Pathway Scores, Features and Pre-registration | Within-patient rank pathway scores, clinical features, CV folds; writes and seals `prereg.yaml` |
-| BCSP-NB03 · Clinical Reference and ML Baselines | R0 (clinical Cox) and M1–M4 (CoxNet, random survival forest, gradient-boosted trees, XGBoost-Cox) under 5 × 5 nested CV |
-| BCSP-NB04 · Anchored Model | AXC under the same nested CV; hypothesis H2 |
-| BCSP-NB05 · Ablations | A1–A5; hypothesis H3 |
-| BCSP-NB06 · Calibration and Net Benefit | Calibration slope, O/E, decision curves, risk groups |
-| BCSP-NB07 · External Validation | Refits all models on TCGA-BRCA, seals them with SHA-256, then tests once on METABRIC, SCAN-B and GSE20685; hypotheses H1 and H4 |
-| BCSP-NB08 · Explainability | TreeSHAP, permutation and drop-column importance against a null; hypothesis H5 |
+| `BCSP-NB01-data-audit.ipynb` | Downloads the four cohorts, harmonises clinical and survival data, patient flow |
+| `BCSP-NB02-features.ipynb` | Within-patient rank pathway scores, clinical features, CV folds; writes and seals `prereg.yaml` |
+| `BCSP-NB03-baselines.ipynb` | R0 (clinical Cox) and M1–M4 (CoxNet, random survival forest, gradient-boosted trees, XGBoost-Cox) under 5 × 5 nested CV |
+| `BCSP-NB04-anchored-model.ipynb` | AXC under the same nested CV; hypothesis H2 |
+| `BCSP-NB05-ablations.ipynb` | A1–A5; hypothesis H3 |
+| `BCSP-NB06-calibration.ipynb` | Calibration slope, O/E, decision curves, risk groups |
+| `BCSP-NB07-external-validation.ipynb` | Refits all models on TCGA-BRCA, seals them with SHA-256, then tests once on METABRIC, SCAN-B and GSE20685; hypotheses H1 and H4 |
+| `BCSP-NB08-explainability.ipynb` | TreeSHAP, permutation and drop-column importance against a null; hypothesis H5 |
 
 ## How to run (Kaggle)
 

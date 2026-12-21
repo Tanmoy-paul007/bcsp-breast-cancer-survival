@@ -1,6 +1,6 @@
 """Clear outputs and check notebooks for patient identifiers before uploading them.
 
-Usage:  python tools/check_notebooks.py notebooks/
+Usage:  python check_notebooks.py .
 
 For every .ipynb file in the folder it
   1. removes all cell outputs and execution counts (the file is rewritten), and
@@ -50,4 +50,4 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "notebooks"))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))
