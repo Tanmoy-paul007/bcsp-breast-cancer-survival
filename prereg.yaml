@@ -1,0 +1,168 @@
+"study":
+  "title": "Breast Cancer Survival Prediction using Machine Learning and Explainable AI: A Clinically Anchored, Pathway-Level Model with Multi-Cohort External Validation"
+  "author": "Tanmoy Paul"
+  "notebook": "BCSP-NB02-features"
+  "prereg_version": 1
+  "rule": "Everything below is fixed before any model is fitted. Each hypothesis is reported as passed or failed whatever the result."
+"inputs":
+  "nb01_private_files_sha256":
+    "expr_tcga.parquet": "8e12b5079d4764ab8922d499a1ad0e99a270202c3271057c3f0239b025aca0cf"
+    "expr_metabric.parquet": "3cb0decc6e1279defaac01567680e9d37f2c82b272e5627629acb90203c43e5d"
+    "expr_scanb.parquet": "ac6ad62c02d0b1da5d47eec09beb77ac06a8cb2748d554bb64cb71b26f087d8f"
+    "expr_gse20685.parquet": "d914555338230ee96ab269229b2ddb2a5206df63b2699d2672f61830ded6b7a1"
+    "clinical_all.parquet": "09ad0ee6590ff1e60bd8409d4864fdc9dc79c5f5be53e4e1b3dce3093d5f79d1"
+    "survival_all.parquet": "d2b84d817bbfd7edda7f83d7223b896703ed349b033dcb4a75ae77efe5de5305"
+    "hallmark_gene_sets.json": "8d5d2b3abcefe6dd50754ac779e31c76faab598c1ccad9c03e653cebb6c3ecb0"
+  "hallmark_source": "Enrichr MSigDB_Hallmark_2020"
+"decisions":
+  "D1_gse20685_clinical": "reduced"
+  "D2_claudin_low": "missing"
+  "D3_a4_layers": ["cnv", "mutation"]
+  "D4_imputation": "median_mode"
+  "D5_h4_margin": -0.02
+  "D6_h5_primary_k": 10
+  "D7_master_seed": 20261120
+  "D8_score_scaling":
+    "primary": "raw"
+    "sensitivity": "cohort_z"
+"cohorts":
+  "TCGA-BRCA":
+    "role": "development"
+    "platform": "RNA-seq"
+    "patients": 1057
+    "deaths": 150
+    "clinical_feature_set": "full"
+  "METABRIC":
+    "role": "external (primary test)"
+    "platform": "Illumina microarray"
+    "patients": 1979
+    "deaths": 1143
+    "clinical_feature_set": "full"
+  "SCAN-B":
+    "role": "external"
+    "platform": "RNA-seq"
+    "patients": 3273
+    "deaths": 336
+    "clinical_feature_set": "full"
+  "GSE20685":
+    "role": "external"
+    "platform": "Affymetrix U133 Plus 2.0"
+    "patients": 327
+    "deaths": 83
+    "clinical_feature_set": "reduced"
+"endpoint":
+  "name": "overall survival"
+  "time": "days from diagnosis"
+  "event": "death from any cause = 1, alive at last contact = 0"
+"universe":
+  "definition": "genes measured in all four cohorts"
+  "n_genes": 15309
+  "genes_sha256": "3328b55f80d18be7fb59b59289e0bdb3142ee5d6fce67a12868c3b817022821b"
+"pathway_scores":
+  "gene_sets": "MSigDB Hallmark, 50 sets"
+  "definition": "for each patient, genes of the universe are ranked by expression (average ranks for ties) among the genes with a value, ranks are divided by that number of genes, and the score of a pathway is the mean scaled rank of its genes in the universe"
+  "uses_other_patients": false
+  "scaling_primary": "raw"
+  "scaling_sensitivity": "cohort_z"
+  "cohort_z_definition": "each pathway score standardised to mean 0 and SD 1 within its cohort, using no outcome"
+"clinical_features":
+  "full": ["age", "t_stage", "node_pos", "er", "pr", "her2", "pam50_LumB", "pam50_Her2", "pam50_Basal", "pam50_Normal"]
+  "reduced": ["age", "t_stage", "node_pos"]
+  "coding": "age in years; T stage 1-4; node, ER, PR, HER2 positive = 1; PAM50 dummies with luminal A as reference"
+  "imputation": "fitted on the training data only: median for age and T stage, most frequent value for node, ER, PR, HER2 and PAM50, before dummy coding"
+"models":
+  "R0":
+    "type": "Cox proportional hazards"
+    "inputs": "clinical features"
+    "penalizer": 0.01
+  "M1":
+    "type": "CoxNet (elastic-net Cox)"
+    "inputs": "clinical features + 50 pathway scores, standardised in the training fold"
+    "grid":
+      "l1_ratio": [0.1, 0.5, 0.9, 1.0]
+      "n_alphas": 100
+      "alpha_min_ratio": 0.01
+  "M2":
+    "type": "random survival forest"
+    "inputs": "clinical features + 50 pathway scores"
+    "grid":
+      "n_estimators": [500]
+      "min_samples_leaf": [5, 10, 20]
+      "max_features": ["sqrt", 0.33]
+  "M3":
+    "type": "gradient-boosted survival trees"
+    "inputs": "clinical features + 50 pathway scores"
+    "grid":
+      "n_estimators": [100, 300]
+      "learning_rate": [0.05, 0.1]
+      "max_depth": [2, 3]
+      "subsample": [0.8]
+  "M4":
+    "type": "XGBoost, objective survival:cox, no anchor"
+    "inputs": "clinical features + 50 pathway scores"
+    "grid":
+      "max_depth": [2, 3, 4]
+      "learning_rate": [0.01, 0.05]
+      "num_boost_round": [100, 300, 600]
+      "min_child_weight": [1, 5]
+      "subsample": [0.8]
+      "colsample_bytree": [0.8]
+      "reg_lambda": [1.0]
+  "STAR":
+    "type": "XGBoost, objective survival:cox, anchored"
+    "inputs": "50 pathway scores"
+    "base_margin": "R0 linear predictor fitted on the same training data"
+    "grid": "same as M4"
+    "refit_seeds": [1794053354, 1521810090, 192390436, 1159768476, 1777005523]
+    "correctness_check": "with zero trees the predictions equal those of R0"
+  "GSE20685_variants": "R0 and STAR refitted on TCGA-BRCA with the reduced clinical features; used only for GSE20685"
+  "survival_function": "Breslow baseline hazard estimated on the training data"
+"internal_validation":
+  "cohort": "TCGA-BRCA"
+  "outer": "5 x 5-fold, stratified by event and PAM50"
+  "inner": "3-fold inside each outer training set, for tuning"
+  "selection_metric": "mean inner-fold Harrell's C"
+  "folds_file": "folds.json"
+  "folds_sha256": "6252f9c67f5bf70e348598bda76e25a3a049da0e0e1383843a34332bd2c67e84"
+  "rule": "imputation, standardisation and the R0 anchor are fitted inside each training set only"
+"metrics":
+  "primary": "Harrell's C"
+  "secondary": ["Uno's C truncated at 5 years", "time-dependent AUC at 3 and 5 years", "integrated Brier score", "calibration slope and calibration plot at 5 years", "decision-curve net benefit at 5 years"]
+  "horizons_years": [3, 5]
+  "bootstrap":
+    "resamples": 2000
+    "confidence": 0.95
+    "seed": 837858592
+    "paired": true
+  "risk_groups": "tertiles of the training-set risk score; Kaplan-Meier curves and log-rank test"
+"hypotheses":
+  "H1": "On METABRIC, STAR improves Harrell's C over R0 by at least 0.02, and the lower bound of the 95% CI of the difference is above 0."
+  "H2": "On TCGA-BRCA, STAR has the highest mean cross-validated Harrell's C of R0, M1, M2, M3, M4 and STAR."
+  "H3": "Each ablation A1-A5 gives a lower mean cross-validated Harrell's C than STAR."
+  "H4": "On SCAN-B and on GSE20685, the lower bound of the 95% CI of Harrell's C(STAR) - C(R0) is above -0.02, and the 95% CI of the calibration slope of STAR includes 1."
+  "H5": "At K = 10, the number of pathways shared by the top-K lists of the three explainers exceeds the 95th percentile of the agreement null."
+"ablations":
+  "A1": "STAR without the anchor: the clinical features enter the trees with the pathway scores; this is the same model as M4 and its fits are shared"
+  "A2": "STAR with the 1,000 universe genes of highest variance in the training fold instead of the pathway scores, standardised in the training fold"
+  "A3": "STAR with random gene sets instead of the Hallmark sets: 200 replicates from random_gene_sets.json, first repeat of the folds, hyper-parameters fixed at those selected for STAR; compared with the mean over replicates"
+  "A4": "STAR with gene-level layers ['cnv', 'mutation'] added, on the TCGA-BRCA patients with all layers, compared with STAR on the same patients"
+  "A5": "STAR with pathway scores only: no clinical anchor and no clinical features"
+  "random_gene_sets_sha256": "ca7c460cd2b1ea5c1f4fc832115db42f061f608c69b0863e61617f22c281ba1d"
+"external_validation":
+  "rule": "all models refitted once on all TCGA-BRCA patients with the selected settings, saved and hashed before any external cohort is read; each external cohort evaluated once; no re-tuning"
+  "cohorts": ["METABRIC", "SCAN-B", "GSE20685"]
+  "risk_group_cutoffs": "TCGA-BRCA tertiles"
+"explainability":
+  "methods": ["TreeSHAP on the genomic correction", "permutation importance", "drop-column importance"]
+  "statistic": "number of pathways shared by the three top-K lists"
+  "k_range": [5, 50]
+  "k_primary": 10
+  "null":
+    "draws": 10000
+    "definition": "three independent random rankings of the 50 pathways"
+    "seed": 1903226706
+  "criterion": "observed value above the 95th percentile of the null"
+  "cross_cohort": "ranking recomputed in each external cohort and compared across the four cohorts"
+  "expected_pathways": ["HALLMARK_E2F_TARGETS", "HALLMARK_G2_M_CHECKPOINT", "HALLMARK_MYC_TARGETS_V1", "HALLMARK_ESTROGEN_RESPONSE_EARLY", "HALLMARK_INTERFERON_GAMMA_RESPONSE"]
+  "patient_level": "risk split into the clinical part and the genomic correction; TreeSHAP of the genomic part"
+"sensitivity_analyses": ["pathway scores with cohort_z scaling in the external cohorts", "complete-case analysis instead of imputation"]

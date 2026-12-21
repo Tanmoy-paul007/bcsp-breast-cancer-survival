@@ -1,0 +1,12 @@
+# Never commit data, trained models or patient-level outputs
+outputs/
+**/private/
+data/
+*.parquet
+*.joblib
+*.ubj
+*.pkl
+folds.json
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
